@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mayjen Studio Asset Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* A set is one dense table: a row per item, columns Meshes / Materials / Textures. The shared start of the names is
+   written once per cell, each chip is one asset: hover shows its preview, a click copies its full name. */
+/* Colours of the Unreal Editor 5 dark theme: window #151515, panel #242424, header #2f2f2f, input #0f0f0f, text #c0c0c0,
+   primary blue #0070e0 with highlight #26bbff. Column marks use the Content Browser asset colours. Dark only, like the editor. */
+:root {
+  color-scheme: dark;
+  --bg: #151515; --surface: #242424; --ink: #c0c0c0; --strong: #ffffff; --muted: #969696; --line: #383838;
+  --accent: #26bbff; --sel: #0070e0; --accent-soft: rgba(0, 112, 224, 0.28); --code-bg: #2f2f2f; --thumb: #0f0f0f;
+  --c-mesh: #f1a3f1; --c-mat: #40c040; --c-tex: #c04040;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+h1, .brand, .it, .setcard b, .chip, .res .nm { color: var(--strong); }
+.bar input { background: var(--thumb) !important; }
+.row.th h2:nth-child(n+2) { padding-bottom: 3px; border-bottom: 2px solid var(--c-mesh); justify-self: start; }
+.row.th h2:nth-child(3) { border-bottom-color: var(--c-mat); }
+.row.th h2:nth-child(4) { border-bottom-color: var(--c-tex); }
+.side a[aria-current="page"] { background: var(--sel) !important; color: #fff !important; }
+.seg button[aria-pressed="true"] { background: var(--sel) !important; color: #fff !important; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font-body); }
+h1 { font: 700 1.5rem/1.15 var(--font-display); letter-spacing: -0.01em; margin: 0; }
+h2 { font: 600 0.72rem var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0; }
+p { margin: 0; max-width: 70ch; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+[hidden] { display: none !important; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar-in, .page { max-width: 1560px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+/* the list of all sets stays on the right of every page but the home page, which is that list itself */
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.page.with-side { grid-template-columns: minmax(0, 1fr) 232px; }
+.side { position: sticky; top: 58px; margin-top: 16px; max-height: calc(100vh - 74px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 2px; }
+.side h2 { padding: 2px 6px 6px; }
+.side a { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 6px; border-radius: 6px; text-decoration: none; color: var(--ink); font-size: 0.86rem; line-height: 1.2; }
+.side a:hover { background: var(--code-bg); }
+.side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.side img, .side .noimg { width: 64px; height: 36px; border-radius: 4px; object-fit: cover; display: block; background: var(--thumb); }
+@media (max-width: 1100px) { .page.with-side { grid-template-columns: minmax(0, 1fr); } .side { display: none; } }
+.bar-in { padding-top: 8px; padding-bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.brand { font: 700 1rem var(--font-display); color: var(--ink); text-decoration: none; white-space: nowrap; }
+.bar input { flex: 1 1 200px; min-width: 0; font: 0.9rem var(--font-body); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.bar .nav { font-size: 0.88rem; text-decoration: none; white-space: nowrap; }
+.wrap { padding-top: 16px; padding-bottom: 60px; display: grid; gap: 14px; }
+.muted { color: var(--muted); }
+.top { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.top .sp { flex: 1; }
+.crumb { font-size: 0.85rem; text-decoration: none; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 2px; }
+.seg button { padding: 3px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.jump { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.85rem; }
+.jump button { color: var(--accent); }
+
+.sets { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.setcard { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; text-decoration: none; color: var(--ink); }
+.setcard > div:last-child { padding: 7px 10px 9px; }
+.setcard:hover { border-color: var(--accent); }
+.setcard img, .setcard .noimg { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--thumb); }
+.setcard b { font: 500 0.98rem/1.2 var(--font-display); display: block; }
+.setcard span { font-size: 0.78rem; color: var(--muted); }
+
+.tbl { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.row { display: grid; grid-template-columns: 112px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; padding: 6px 12px; border-top: 1px solid var(--line); align-items: start; scroll-margin-top: 80px; }
+.row.hit { background: var(--accent-soft); }
+.row.th { border-top: 0; position: sticky; top: 45px; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; padding-top: 7px; padding-bottom: 7px; }
+.row.cat { background: var(--code-bg); padding-top: 4px; padding-bottom: 4px; scroll-margin-top: 80px; }
+.row.cat h2 { grid-column: 1 / -1; color: var(--ink); }
+.row.th + .row.cat, .row.cat + .row { border-top: 0; }
+.it { font: 500 0.9rem/1.3 var(--font-display); padding-top: 2px; }
+.it:hover { color: var(--accent); }
+.cell { display: grid; gap: 4px; min-width: 0; }
+.grp { display: flex; flex-wrap: wrap; gap: 3px 4px; align-items: center; min-width: 0; }
+.stem { font: 0.74rem var(--font-mono); color: var(--muted); overflow-wrap: anywhere; margin-right: 1px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; min-height: 22px; border: 1px solid var(--line); border-radius: 5px; font: 500 0.74rem var(--font-mono); overflow-wrap: anywhere; }
+.chip.im { padding-left: 1px; }
+.chip img { width: 20px; height: 20px; border-radius: 3px; object-fit: cover; display: block; background: var(--thumb); flex: none; }
+.chip.round img { border-radius: 50%; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.ent { display: inline-flex; align-items: center; gap: 2px; }
+.ent { margin-left: 4px; }
+.note { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.lab { display: none; font: 600 0.66rem var(--font-body); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+@media (max-width: 860px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 12px; }
+  .row.th { display: none; } .lab { display: block; } .it { font-size: 1rem; }
+}
+
+.pop { position: fixed; z-index: 20; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 8px 28px rgba(10, 11, 18, 0.35); width: 212px; display: grid; gap: 4px; }
+.pop img { width: 200px; height: 200px; border-radius: 6px; object-fit: cover; display: block; background: var(--thumb); }
+.pop span { font: 500 0.72rem/1.3 var(--font-mono); overflow-wrap: anywhere; }
+
+.results { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.res { display: grid; grid-template-columns: 26px minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 4px 10px; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); font-size: 0.82rem; }
+.res:first-child { border-top: 0; }
+.res:hover { background: var(--code-bg); }
+.res img, .res .noimg { width: 26px; height: 26px; border-radius: 4px; object-fit: cover; display: block; background: var(--thumb); }
+.res .nm { font: 500 0.78rem var(--font-mono); overflow-wrap: anywhere; }
+.res small { color: var(--muted); font-size: 0.78rem; }
+.btn { font-size: 0.75rem; font-weight: 500; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
+@media (max-width: 600px) { .res { grid-template-columns: 26px minmax(0, 1fr) auto; } .res small { grid-column: 2; grid-row: 2; } }
+
+.rules { display: grid; gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.anat { display: flex; flex-wrap: wrap; gap: 6px; }
+.anat div { display: grid; gap: 2px; justify-items: center; padding: 7px 11px 5px; border-radius: 8px; border: 1px solid var(--line); border-bottom: 3px solid var(--accent); position: relative; }
+.anat div + div::before { content: "_"; position: absolute; left: -7px; top: 6px; font: 500 1rem var(--font-mono); color: var(--muted); width: 8px; text-align: center; }
+.anat b { font: 500 0.95rem var(--font-mono); }
+.anat span { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.cols { display: grid; gap: 14px 28px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); align-items: start; }
+.cols > div { display: grid; gap: 6px; }
+dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; font-size: 0.86rem; }
+dt { font: 0.8rem var(--font-mono); white-space: nowrap; }
+dd { margin: 0; color: var(--muted); }
+code { font: 0.86em var(--font-mono); background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+/* All items: everything from every set, by kind and name, each with the set it is in */
+.idx { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.idx h2 { background: var(--code-bg); color: var(--ink); padding: 4px 12px; }
+.idx ul { list-style: none; margin: 0; padding: 6px 12px 10px; columns: 300px; column-gap: 24px; }
+.idx li { break-inside: avoid; }
+.idx a { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; padding: 2px 6px; margin: 0 -6px; border-radius: 5px; text-decoration: none; }
+.idx a:hover { background: var(--code-bg); }
+.idx .nm { font: 500 0.78rem var(--font-mono); color: var(--strong); overflow-wrap: anywhere; }
+.idx .bd { font: 500 0.68rem var(--font-mono); color: var(--muted); margin-left: 6px; }
+.idx .st { font-size: 0.76rem; color: var(--accent); white-space: nowrap; }
+/* the two ways in, always visible as buttons: the sets, and the list of everything */
+.tabs { display: flex; gap: 6px; }
+.tabs a { padding: 5px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--code-bg); color: var(--strong); font-size: 0.88rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tabs a:hover { border-color: var(--accent); }
+.tabs a[aria-current="page"] { background: var(--sel); border-color: var(--sel); color: #fff; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 30; }
+</style>
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <a class="brand" href="#/">Mayjen Studio Asset Catalog</a>
+  <nav class="tabs" aria-label="Sections"><a href="#/" data-tab="sets">Sets</a><a href="#/all" data-tab="all">Full list</a></nav>
+  <input id="q" type="search" placeholder="Search any name: Bow, Hairstyle_02, Pants" aria-label="Search all sets by asset name">
+  <a class="nav" href="#/naming">Naming rules</a>
+</div></div>
+<div class="page" id="page"><main class="wrap" id="view"></main><nav class="side" id="side" aria-label="All sets" hidden></nav></div>
+<div class="pop" id="pop" hidden><img alt=""><span></span></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<template id="tpl-naming">
+  <div class="top"><h1>Naming rules</h1></div>
+  <div class="rules">
+    <div class="anat" aria-label="Example: SKM_BodyA_Adventurer_01_Top_a">
+      <div><b>SKM</b><span>Type</span></div><div><b>BodyA</b><span>Body</span></div><div><b>Adventurer</b><span>Set</span></div><div><b>01</b><span>Number</span></div><div><b>Top</b><span>Part</span></div><div><b>a</b><span>Variant</span></div>
+    </div>
+    <div class="cols">
+      <div><h2>Type</h2><dl><dt>SKM_</dt><dd>Skeletal Mesh</dd><dt>MI_</dt><dd>Material Instance</dd><dt>M_</dt><dd>Material</dd><dt>T_</dt><dd>Texture</dd><dt>SK_</dt><dd>Skeleton</dd><dt>PA_</dt><dd>Physics Asset</dd><dt>A_</dt><dd>Animation</dd><dt>ABP_</dt><dd>Anim Blueprint</dd><dt>BP_</dt><dd>Blueprint</dd></dl></div>
+      <div><h2>Body and variant</h2><dl><dt>BodyA</dt><dd>Male body</dd><dt>BodyB</dt><dd>Female body</dd><dt>no body</dt><dd>Fits both bodies</dd><dt>_01, _02</dt><dd>Number of the item</dd><dt>_a, _b, _c</dt><dd>Variants of the same asset</dd></dl></div>
+      <div><h2>Texture maps</h2><dl><dt>_Grayscale</dt><dd>Grayscale base, tinted in the material</dd><dt>_N</dt><dd>Normal</dd><dt>_M_R_AO</dt><dd>Metallic, Roughness, AO in R, G, B</dd><dt>_ID_01</dt><dd>Mask of the tinted areas</dd><dt>_Mask</dt><dd>Mask of one detail</dd></dl></div>
+    </div>
+    <p>Each item has its own folder with <code>Materials</code>, <code>Textures</code> and <code>Rigs</code> inside. A material slot is named after its material: <code>MI_Bow_01_a</code> sits in slot <code>M_Bow_01</code>.</p>
+  </div>
+</template>
+
+<script>
+var DATA = {"sets":[{"key":"StylizedCharacters","title":"Stylized Characters","blurb":"Bodies, heads, hair and face parts: the base every outfit set is built on.","cover":"img/StylizedCharacters/cover.jpg","coverS":"img/StylizedCharacters/cover_s.jpg","count":16,"bodies":true,"cats":[{"name":"Beards","items":[{"id":"stylizedcharacters-beards-beard-01","title":"Beard 01","folders":["/Game/MayjenStudio/StylizedCharacters/Beards/Beard_01"],"mesh":[[{"b":"A","l":"","n":"SKM_BodyA_Beard_01","i":"img/StylizedCharacters/SKM_BodyA_Beard_01.jpg"}]],"mat":[[{"b":"A","l":"a","n":"MI_BodyA_Beard_01_a","i":"img/StylizedCharacters/MI_BodyA_Beard_01_a.jpg"},{"b":"A","l":"b","n":"MI_BodyA_Beard_01_b","i":"img/StylizedCharacters/MI_BodyA_Beard_01_b.jpg"},{"b":"A","l":"c","n":"MI_BodyA_Beard_01_c","i":"img/StylizedCharacters/MI_BodyA_Beard_01_c.jpg"}]],"tex":[[{"b":"A","stem":"T_BodyA_Beard_01","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyA_Beard_01_Grayscale","i":"img/StylizedCharacters/T_BodyA_Beard_01_Grayscale.jpg"},{"m":"M_R_AO","n":"T_BodyA_Beard_01_M_R_AO","i":"img/StylizedCharacters/T_BodyA_Beard_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyA_Beard_01_N","i":"img/StylizedCharacters/T_BodyA_Beard_01_N.jpg"}]}]]}]},{"name":"Body","items":[{"id":"stylizedcharacters-body","title":"Body","folders":["/Game/MayjenStudio/StylizedCharacters/Body/BodyA","/Game/MayjenStudio/StylizedCharacters/Body/BodyB"],"mesh":[[{"b":"A","l":"","n":"SKM_BodyA","i":"img/StylizedCharacters/SKM_BodyA.jpg"},{"b":"B","l":"","n":"SKM_BodyB","i":"img/StylizedCharacters/SKM_BodyB.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_arms","i":"img/StylizedCharacters/SKM_BodyA_arms.jpg"},{"b":"B","l":"","n":"SKM_BodyB_arms","i":"img/StylizedCharacters/SKM_BodyB_arms.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_feet","i":"img/StylizedCharacters/SKM_BodyA_feet.jpg"},{"b":"B","l":"","n":"SKM_BodyB_feet","i":"img/StylizedCharacters/SKM_BodyB_feet.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_fingers","i":"img/StylizedCharacters/SKM_BodyA_fingers.jpg"},{"b":"B","l":"","n":"SKM_BodyB_fingers","i":"img/StylizedCharacters/SKM_BodyB_fingers.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_hands","i":"img/StylizedCharacters/SKM_BodyA_hands.jpg"},{"b":"B","l":"","n":"SKM_BodyB_hands","i":"img/StylizedCharacters/SKM_BodyB_hands.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_legs_01","i":"img/StylizedCharacters/SKM_BodyA_legs_01.jpg"},{"b":"B","l":"","n":"SKM_BodyB_legs_01","i":"img/StylizedCharacters/SKM_BodyB_legs_01.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_legs_02","i":"img/StylizedCharacters/SKM_BodyA_legs_02.jpg"},{"b":"B","l":"","n":"SKM_BodyB_legs_02","i":"img/StylizedCharacters/SKM_BodyB_legs_02.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_legs_03","i":"img/StylizedCharacters/SKM_BodyA_legs_03.jpg"},{"b":"B","l":"","n":"SKM_BodyB_legs_03","i":"img/StylizedCharacters/SKM_BodyB_legs_03.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_torso","i":"img/StylizedCharacters/SKM_BodyA_torso.jpg"},{"b":"B","l":"","n":"SKM_BodyB_torso","i":"img/StylizedCharacters/SKM_BodyB_torso.jpg"}]],"mat":[[{"b":"A","l":"a","n":"MI_BodyA_a","i":"img/StylizedCharacters/MI_BodyA_a.jpg"},{"b":"A","l":"b","n":"MI_BodyA_b","i":"img/StylizedCharacters/MI_BodyA_b.jpg"},{"b":"A","l":"c","n":"MI_BodyA_c","i":"img/StylizedCharacters/MI_BodyA_c.jpg"},{"b":"B","l":"a","n":"MI_BodyB_a","i":"img/StylizedCharacters/MI_BodyB_a.jpg"},{"b":"B","l":"b","n":"MI_BodyB_b","i":"img/StylizedCharacters/MI_BodyB_b.jpg"},{"b":"B","l":"c","n":"MI_BodyB_c","i":"img/StylizedCharacters/MI_BodyB_c.jpg"}],[{"b":"A","l":"a","n":"MI_BodyA_NoUnderwear_a","i":"img/StylizedCharacters/MI_BodyA_NoUnderwear_a.jpg"},{"b":"A","l":"b","n":"MI_BodyA_NoUnderwear_b","i":"img/StylizedCharacters/MI_BodyA_NoUnderwear_b.jpg"},{"b":"A","l":"c","n":"MI_BodyA_NoUnderwear_c","i":"img/StylizedCharacters/MI_BodyA_NoUnderwear_c.jpg"},{"b":"B","l":"a","n":"MI_BodyB_NoUnderwear_a","i":"img/StylizedCharacters/MI_BodyB_NoUnderwear_a.jpg"},{"b":"B","l":"b","n":"MI_BodyB_NoUnderwear_b","i":"img/StylizedCharacters/MI_BodyB_NoUnderwear_b.jpg"},{"b":"B","l":"c","n":"MI_BodyB_NoUnderwear_c","i":"img/StylizedCharacters/MI_BodyB_NoUnderwear_c.jpg"}]],"tex":[[{"b":"A","stem":"T_BodyA_01","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyA_01_Grayscale","i":"img/StylizedCharacters/T_BodyA_01_Grayscale.jpg"},{"m":"ID_01","n":"T_BodyA_01_ID_01","i":"img/StylizedCharacters/T_BodyA_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_BodyA_01_M_R_AO","i":"img/StylizedCharacters/T_BodyA_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyA_01_N","i":"img/StylizedCharacters/T_BodyA_01_N.jpg"}]},{"b":"B","stem":"T_BodyB_01","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyB_01_Grayscale","i":"img/StylizedCharacters/T_BodyB_01_Grayscale.jpg"},{"m":"ID_01","n":"T_BodyB_01_ID_01","i":"img/StylizedCharacters/T_BodyB_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_BodyB_01_M_R_AO","i":"img/StylizedCharacters/T_BodyB_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyB_01_N","i":"img/StylizedCharacters/T_BodyB_01_N.jpg"}]}],[{"b":"A","stem":"T_BodyA_01_NoUnderwear","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyA_01_NoUnderwear_Grayscale","i":"img/StylizedCharacters/T_BodyA_01_NoUnderwear_Grayscale.jpg"},{"m":"ID_01","n":"T_BodyA_01_NoUnderwear_ID_01","i":"img/StylizedCharacters/T_BodyA_01_NoUnderwear_ID_01.jpg"},{"m":"M_R_AO","n":"T_BodyA_01_NoUnderwear_M_R_AO","i":"img/StylizedCharacters/T_BodyA_01_NoUnderwear_M_R_AO.jpg"},{"m":"N","n":"T_BodyA_01_NoUnderwear_N","i":"img/StylizedCharacters/T_BodyA_01_NoUnderwear_N.jpg"}]},{"b":"B","stem":"T_BodyB_01_NoUnderwear","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyB_01_NoUnderwear_Grayscale","i":"img/StylizedCharacters/T_BodyB_01_NoUnderwear_Grayscale.jpg"},{"m":"ID_01","n":"T_BodyB_01_NoUnderwear_ID_01","i":"img/StylizedCharacters/T_BodyB_01_NoUnderwear_ID_01.jpg"},{"m":"M_R_AO","n":"T_BodyB_01_NoUnderwear_M_R_AO","i":"img/StylizedCharacters/T_BodyB_01_NoUnderwear_M_R_AO.jpg"},{"m":"N","n":"T_BodyB_01_NoUnderwear_N","i":"img/StylizedCharacters/T_BodyB_01_NoUnderwear_N.jpg"}]}]]}]},{"name":"Eyebrows","items":[{"id":"stylizedcharacters-eyebrows-eyebrows-01","title":"Eyebrows 01","folders":["/Game/MayjenStudio/StylizedCharacters/Eyebrows/Eyebrows_01"],"mesh":[[{"b":"A","l":"","n":"SKM_BodyA_Eyebrows_01","i":"img/StylizedCharacters/SKM_BodyA_Eyebrows_01.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Eyebrows_01","i":"img/StylizedCharacters/SKM_BodyB_Eyebrows_01.jpg"}]],"mat":[[{"b":"A","l":"a","n":"MI_BodyA_Eyebrows_01_a","i":"img/StylizedCharacters/MI_BodyA_Eyebrows_01_a.jpg"},{"b":"A","l":"b","n":"MI_BodyA_Eyebrows_01_b","i":"img/StylizedCharacters/MI_BodyA_Eyebrows_01_b.jpg"},{"b":"A","l":"c","n":"MI_BodyA_Eyebrows_01_c","i":"img/StylizedCharacters/MI_BodyA_Eyebrows_01_c.jpg"},{"b":"B","l":"a","n":"MI_BodyB_Eyebrows_01_a","i":"img/StylizedCharacters/MI_BodyB_Eyebrows_01_a.jpg"},{"b":"B","l":"b","n":"MI_BodyB_Eyebrows_01_b","i":"img/StylizedCharacters/MI_BodyB_Eyebrows_01_b.jpg"},{"b":"B","l":"c","n":"MI_BodyB_Eyebrows_01_c","i":"img/StylizedCharacters/MI_BodyB_Eyebrows_01_c.jpg"}]],"tex":[[{"b":"A","stem":"T_BodyA_Eyebrows_01","size":512,"maps":[{"m":"Grayscale","n":"T_BodyA_Eyebrows_01_Grayscale","i":"img/StylizedCharacters/T_BodyA_Eyebrows_01_Grayscale.jpg"},{"m":"M_R_AO","n":"T_BodyA_Eyebrows_01_M_R_AO","i":"img/StylizedCharacters/T_BodyA_Eyebrows_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyA_Eyebrows_01_N","i":"img/StylizedCharacters/T_BodyA_Eyebrows_01_N.jpg"}]},{"b":"B","stem":"T_BodyB_Eyebrows_01","size":512,"maps":[{"m":"Grayscale","n":"T_BodyB_Eyebrows_01_Grayscale","i":"img/StylizedCharacters/T_BodyB_Eyebrows_01_Grayscale.jpg"},{"m":"M_R_AO","n":"T_BodyB_Eyebrows_01_M_R_AO","i":"img/StylizedCharacters/T_BodyB_Eyebrows_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyB_Eyebrows_01_N","i":"img/StylizedCharacters/T_BodyB_Eyebrows_01_N.jpg"}]}]]}]},{"name":"Eyes","items":[{"id":"stylizedcharacters-eyes-eyes-01","title":"Eyes 01","folders":["/Game/MayjenStudio/StylizedCharacters/Eyes/Eyes_01"],"mesh":[],"mat":[[{"b":"","l":"a","n":"MI_Eyes_01_a","i":"img/StylizedCharacters/MI_Eyes_01_a.jpg"},{"b":"","l":"b","n":"MI_Eyes_01_b","i":"img/StylizedCharacters/MI_Eyes_01_b.jpg"},{"b":"","l":"c","n":"MI_Eyes_01_c","i":"img/StylizedCharacters/MI_Eyes_01_c.jpg"}]],"tex":[[{"b":"","stem":"T_Eyes_01","size":512,"maps":[{"m":"Glare_Mask","n":"T_Eyes_01_Glare_Mask","i":"img/StylizedCharacters/T_Eyes_01_Glare_Mask.jpg"},{"m":"Grayscale","n":"T_Eyes_01_Grayscale","i":"img/StylizedCharacters/T_Eyes_01_Grayscale.jpg"},{"m":"ID_01","n":"T_Eyes_01_ID_01","i":"img/StylizedCharacters/T_Eyes_01_ID_01.jpg"},{"m":"M_R","n":"T_Eyes_01_M_R","i":"img/StylizedCharacters/T_Eyes_01_M_R.jpg"},{"m":"N","n":"T_Eyes_01_N","i":"img/StylizedCharacters/T_Eyes_01_N.jpg"}]}]]}]},{"name":"Hairstyles","items":[{"id":"stylizedcharacters-hairstyles-hairstyle-01","title":"Hairstyle 01","folders":["/Game/MayjenStudio/StylizedCharacters/Hairstyles/Hairstyle_01"],"mesh":[[{"b":"A","l":"","n":"SKM_BodyA_Hairstyle_01","i":"img/StylizedCharacters/SKM_BodyA_Hairstyle_01.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Hairstyle_01","i":"img/StylizedCharacters/SKM_BodyB_Hairstyle_01.jpg"}]],"mat":[[{"b":"","l":"a","n":"MI_Hairstyle_01_a","i":"img/StylizedCharacters/MI_Hairstyle_01_a.jpg"},{"b":"","l":"b","n":"MI_Hairstyle_01_b","i":"img/StylizedCharacters/MI_Hairstyle_01_b.jpg"},{"b":"","l":"c","n":"MI_Hairstyle_01_c","i":"img/StylizedCharacters/MI_Hairstyle_01_c.jpg"}]],"tex":[[{"b":"","stem":"T_Hairstyle_01","size":2048,"maps":[{"m":"Grayscale","n":"T_Hairstyle_01_Grayscale","i":"img/StylizedCharacters/T_Hairstyle_01_Grayscale.jpg"},{"m":"M_R_AO","n":"T_Hairstyle_01_M_R_AO","i":"img/StylizedCharacters/T_Hairstyle_01_M_R_AO.jpg"},{"m":"N","n":"T_Hairstyle_01_N","i":"img/StylizedCharacters/T_Hairstyle_01_N.jpg"}]}]]},{"id":"stylizedcharacters-hairstyles-hairstyle-02","title":"Hairstyle 02","folders":["/Game/MayjenStudio/StylizedCharacters/Hairstyles/Hairstyle_02"],"mesh":[[{"b":"A","l":"a","n":"SKM_BodyA_Hairstyle_02_a","i":"img/StylizedCharacters/SKM_BodyA_Hairstyle_02_a.jpg"},{"b":"A","l":"b","n":"SKM_BodyA_Hairstyle_02_b","i":"img/StylizedCharacters/SKM_BodyA_Hairstyle_02_b.jpg"},{"b":"B","l":"a","n":"SKM_BodyB_Hairstyle_02_a","i":"img/StylizedCharacters/SKM_BodyB_Hairstyle_02_a.jpg"},{"b":"B","l":"b","n":"SKM_BodyB_Hairstyle_02_b","i":"img/StylizedCharacters/SKM_BodyB_Hairstyle_02_b.jpg"}]],"mat":[[{"b":"","l":"a","n":"MI_Hairstyle_02_a","i":"img/StylizedCharacters/MI_Hairstyle_02_a.jpg"},{"b":"","l":"b","n":"MI_Hairstyle_02_b","i":"img/StylizedCharacters/MI_Hairstyle_02_b.jpg"},{"b":"","l":"c","n":"MI_Hairstyle_02_c","i":"img/StylizedCharacters/MI_Hairstyle_02_c.jpg"}]],"tex":[[{"b":"","stem":"T_Hairstyle_02","size":2048,"maps":[{"m":"Grayscale","n":"T_Hairstyle_02_Grayscale","i":"img/StylizedCharacters/T_Hairstyle_02_Grayscale.jpg"},{"m":"M_R_AO","n":"T_Hairstyle_02_M_R_AO","i":"img/StylizedCharacters/T_Hairstyle_02_M_R_AO.jpg"},{"m":"N","n":"T_Hairstyle_02_N","i":"img/StylizedCharacters/T_Hairstyle_02_N.jpg"}]}]]}]},{"name":"Heads","items":[{"id":"stylizedcharacters-heads-head-01","title":"Head 01","folders":["/Game/MayjenStudio/StylizedCharacters/Heads/Head_01"],"mesh":[[{"b":"A","l":"","n":"SKM_BodyA_Head_01","i":"img/StylizedCharacters/SKM_BodyA_Head_01.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Head_01","i":"img/StylizedCharacters/SKM_BodyB_Head_01.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_Head_01_BS","i":"img/StylizedCharacters/SKM_BodyA_Head_01_BS.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Head_01_BS","i":"img/StylizedCharacters/SKM_BodyB_Head_01_BS.jpg"}]],"mat":[[{"b":"A","l":"a","n":"MI_BodyA_Head_01_a","i":"img/StylizedCharacters/MI_BodyA_Head_01_a.jpg"},{"b":"A","l":"b","n":"MI_BodyA_Head_01_b","i":"img/StylizedCharacters/MI_BodyA_Head_01_b.jpg"},{"b":"A","l":"c","n":"MI_BodyA_Head_01_c","i":"img/StylizedCharacters/MI_BodyA_Head_01_c.jpg"},{"b":"B","l":"a","n":"MI_BodyB_Head_01_a","i":"img/StylizedCharacters/MI_BodyB_Head_01_a.jpg"},{"b":"B","l":"b","n":"MI_BodyB_Head_01_b","i":"img/StylizedCharacters/MI_BodyB_Head_01_b.jpg"},{"b":"B","l":"c","n":"MI_BodyB_Head_01_c","i":"img/StylizedCharacters/MI_BodyB_Head_01_c.jpg"}]],"tex":[[{"b":"A","stem":"T_BodyA_Head_01","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyA_Head_01_Grayscale","i":"img/StylizedCharacters/T_BodyA_Head_01_Grayscale.jpg"},{"m":"ID_01","n":"T_BodyA_Head_01_ID_01","i":"img/StylizedCharacters/T_BodyA_Head_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_BodyA_Head_01_M_R_AO","i":"img/StylizedCharacters/T_BodyA_Head_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyA_Head_01_N","i":"img/StylizedCharacters/T_BodyA_Head_01_N.jpg"}]},{"b":"B","stem":"T_BodyB_Head_01","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyB_Head_01_Grayscale","i":"img/StylizedCharacters/T_BodyB_Head_01_Grayscale.jpg"},{"m":"ID_01","n":"T_BodyB_Head_01_ID_01","i":"img/StylizedCharacters/T_BodyB_Head_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_BodyB_Head_01_M_R_AO","i":"img/StylizedCharacters/T_BodyB_Head_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyB_Head_01_N","i":"img/StylizedCharacters/T_BodyB_Head_01_N.jpg"}]}]]}]},{"name":"Makeup","items":[{"id":"stylizedcharacters-makeup","title":"Makeup","folders":["/Game/MayjenStudio/StylizedCharacters/Makeup"],"mesh":[],"mat":[],"tex":[[{"b":"B","stem":"T_BodyB_Head_01_Eyelashes_01","size":2048,"maps":[{"m":"Mask","n":"T_BodyB_Head_01_Eyelashes_01_Mask","i":"img/StylizedCharacters/T_BodyB_Head_01_Eyelashes_01_Mask.jpg"}]}],[{"b":"A","stem":"T_BodyA_Head_Blush_01","size":2048,"maps":[{"m":"Mask","n":"T_BodyA_Head_Blush_01_Mask","i":"img/StylizedCharacters/T_BodyA_Head_Blush_01_Mask.jpg"}]},{"b":"B","stem":"T_BodyB_Head_Blush_01","size":2048,"maps":[{"m":"Mask","n":"T_BodyB_Head_Blush_01_Mask","i":"img/StylizedCharacters/T_BodyB_Head_Blush_01_Mask.jpg"}]}],[{"b":"B","stem":"T_BodyB_Head_Eyeliner_01","size":2048,"maps":[{"m":"Mask","n":"T_BodyB_Head_Eyeliner_01_Mask","i":"img/StylizedCharacters/T_BodyB_Head_Eyeliner_01_Mask.jpg"}]}],[{"b":"B","stem":"T_BodyB_Head_Eyeshadow_01","size":2048,"maps":[{"m":"Mask","n":"T_BodyB_Head_Eyeshadow_01_Mask","i":"img/StylizedCharacters/T_BodyB_Head_Eyeshadow_01_Mask.jpg"}]}],[{"b":"A","stem":"T_BodyA_Head_Lipstick_01","size":2048,"maps":[{"m":"Mask","n":"T_BodyA_Head_Lipstick_01_Mask","i":"img/StylizedCharacters/T_BodyA_Head_Lipstick_01_Mask.jpg"}]},{"b":"B","stem":"T_BodyB_Head_Lipstick_01","size":2048,"maps":[{"m":"Mask","n":"T_BodyB_Head_Lipstick_01_Mask","i":"img/StylizedCharacters/T_BodyB_Head_Lipstick_01_Mask.jpg"}]}],[{"b":"","stem":"T_Head_Eyelashes_01","size":2048,"maps":[{"m":"Mask","n":"T_Head_Eyelashes_01_Mask","i":"img/StylizedCharacters/T_Head_Eyelashes_01_Mask.jpg"}]}]]}]},{"name":"Mustaches","items":[{"id":"stylizedcharacters-mustaches-mustache-01","title":"Mustache 01","folders":["/Game/MayjenStudio/StylizedCharacters/Mustaches/Mustache_01"],"mesh":[[{"b":"A","l":"","n":"SKM_BodyA_Mustache_01","i":"img/StylizedCharacters/SKM_BodyA_Mustache_01.jpg"}]],"mat":[[{"b":"A","l":"a","n":"MI_BodyA_Mustache_01_a","i":"img/StylizedCharacters/MI_BodyA_Mustache_01_a.jpg"},{"b":"A","l":"b","n":"MI_BodyA_Mustache_01_b","i":"img/StylizedCharacters/MI_BodyA_Mustache_01_b.jpg"},{"b":"A","l":"c","n":"MI_BodyA_Mustache_01_c","i":"img/StylizedCharacters/MI_BodyA_Mustache_01_c.jpg"}]],"tex":[[{"b":"A","stem":"T_BodyA_Mustache_01","size":1024,"maps":[{"m":"Grayscale","n":"T_BodyA_Mustache_01_Grayscale","i":"img/StylizedCharacters/T_BodyA_Mustache_01_Grayscale.jpg"},{"m":"M_R_AO","n":"T_BodyA_Mustache_01_M_R_AO","i":"img/StylizedCharacters/T_BodyA_Mustache_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyA_Mustache_01_N","i":"img/StylizedCharacters/T_BodyA_Mustache_01_N.jpg"}]}]]}]}]},{"key":"AdventurersKit","title":"Adventurer's Kit","blurb":"Adventurer outfit for both bodies and a set of weapons.","cover":"img/AdventurersKit/cover.jpg","coverS":"img/AdventurersKit/cover_s.jpg","count":16,"bodies":true,"cats":[{"name":"Outfit","items":[{"id":"adventurerskit-outfit","title":"Outfit","folders":["/Game/MayjenStudio/AdventurersKit/Outfit/BodyA","/Game/MayjenStudio/AdventurersKit/Outfit/BodyB"],"mesh":[[{"b":"A","l":"","n":"SKM_BodyA_Adventurer_01_Boots","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Boots.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Adventurer_01_Boots","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Boots.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_Adventurer_01_FullSet","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_FullSet.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Adventurer_01_FullSet","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_FullSet.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_Adventurer_01_Gloves","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Gloves.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Adventurer_01_Gloves","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Gloves.jpg"}],[{"b":"A","l":"a","n":"SKM_BodyA_Adventurer_01_Pants_a","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Pants_a.jpg"},{"b":"A","l":"b","n":"SKM_BodyA_Adventurer_01_Pants_b","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Pants_b.jpg"},{"b":"A","l":"c","n":"SKM_BodyA_Adventurer_01_Pants_c","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Pants_c.jpg"},{"b":"A","l":"d","n":"SKM_BodyA_Adventurer_01_Pants_d","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Pants_d.jpg"},{"b":"B","l":"a","n":"SKM_BodyB_Adventurer_01_Pants_a","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Pants_a.jpg"},{"b":"B","l":"b","n":"SKM_BodyB_Adventurer_01_Pants_b","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Pants_b.jpg"},{"b":"B","l":"c","n":"SKM_BodyB_Adventurer_01_Pants_c","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Pants_c.jpg"},{"b":"B","l":"d","n":"SKM_BodyB_Adventurer_01_Pants_d","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Pants_d.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_Adventurer_01_Pants_Bags","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Pants_Bags.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Adventurer_01_Pants_Bags","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Pants_Bags.jpg"}],[{"b":"A","l":"","n":"SKM_BodyA_Adventurer_01_Pants_Belt","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Pants_Belt.jpg"},{"b":"B","l":"","n":"SKM_BodyB_Adventurer_01_Pants_Belt","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Pants_Belt.jpg"}],[{"b":"A","l":"a","n":"SKM_BodyA_Adventurer_01_Top_a","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Top_a.jpg"},{"b":"A","l":"b","n":"SKM_BodyA_Adventurer_01_Top_b","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Top_b.jpg"},{"b":"A","l":"c","n":"SKM_BodyA_Adventurer_01_Top_c","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Top_c.jpg"},{"b":"A","l":"d","n":"SKM_BodyA_Adventurer_01_Top_d","i":"img/AdventurersKit/SKM_BodyA_Adventurer_01_Top_d.jpg"},{"b":"B","l":"a","n":"SKM_BodyB_Adventurer_01_Top_a","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Top_a.jpg"},{"b":"B","l":"b","n":"SKM_BodyB_Adventurer_01_Top_b","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Top_b.jpg"},{"b":"B","l":"c","n":"SKM_BodyB_Adventurer_01_Top_c","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Top_c.jpg"},{"b":"B","l":"d","n":"SKM_BodyB_Adventurer_01_Top_d","i":"img/AdventurersKit/SKM_BodyB_Adventurer_01_Top_d.jpg"}]],"mat":[[{"b":"A","l":"a","n":"MI_BodyA_Adventurer_01_a","i":"img/AdventurersKit/MI_BodyA_Adventurer_01_a.jpg"},{"b":"A","l":"b","n":"MI_BodyA_Adventurer_01_b","i":"img/AdventurersKit/MI_BodyA_Adventurer_01_b.jpg"},{"b":"A","l":"c","n":"MI_BodyA_Adventurer_01_c","i":"img/AdventurersKit/MI_BodyA_Adventurer_01_c.jpg"},{"b":"B","l":"a","n":"MI_BodyB_Adventurer_01_a","i":"img/AdventurersKit/MI_BodyB_Adventurer_01_a.jpg"},{"b":"B","l":"b","n":"MI_BodyB_Adventurer_01_b","i":"img/AdventurersKit/MI_BodyB_Adventurer_01_b.jpg"},{"b":"B","l":"c","n":"MI_BodyB_Adventurer_01_c","i":"img/AdventurersKit/MI_BodyB_Adventurer_01_c.jpg"}]],"tex":[[{"b":"A","stem":"T_BodyA_Adventurer_01","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyA_Adventurer_01_Grayscale","i":"img/AdventurersKit/T_BodyA_Adventurer_01_Grayscale.jpg"},{"m":"ID_01","n":"T_BodyA_Adventurer_01_ID_01","i":"img/AdventurersKit/T_BodyA_Adventurer_01_ID_01.jpg"},{"m":"ID_02","n":"T_BodyA_Adventurer_01_ID_02","i":"img/AdventurersKit/T_BodyA_Adventurer_01_ID_02.jpg"},{"m":"ID_03","n":"T_BodyA_Adventurer_01_ID_03","i":"img/AdventurersKit/T_BodyA_Adventurer_01_ID_03.jpg"},{"m":"M_R_AO","n":"T_BodyA_Adventurer_01_M_R_AO","i":"img/AdventurersKit/T_BodyA_Adventurer_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyA_Adventurer_01_N","i":"img/AdventurersKit/T_BodyA_Adventurer_01_N.jpg"}]},{"b":"B","stem":"T_BodyB_Adventurer_01","size":2048,"maps":[{"m":"Grayscale","n":"T_BodyB_Adventurer_01_Grayscale","i":"img/AdventurersKit/T_BodyB_Adventurer_01_Grayscale.jpg"},{"m":"ID_01","n":"T_BodyB_Adventurer_01_ID_01","i":"img/AdventurersKit/T_BodyB_Adventurer_01_ID_01.jpg"},{"m":"ID_02","n":"T_BodyB_Adventurer_01_ID_02","i":"img/AdventurersKit/T_BodyB_Adventurer_01_ID_02.jpg"},{"m":"ID_03","n":"T_BodyB_Adventurer_01_ID_03","i":"img/AdventurersKit/T_BodyB_Adventurer_01_ID_03.jpg"},{"m":"M_R_AO","n":"T_BodyB_Adventurer_01_M_R_AO","i":"img/AdventurersKit/T_BodyB_Adventurer_01_M_R_AO.jpg"},{"m":"N","n":"T_BodyB_Adventurer_01_N","i":"img/AdventurersKit/T_BodyB_Adventurer_01_N.jpg"}]}]]}]},{"name":"Weapons","items":[{"id":"adventurerskit-weapons-axe-01","title":"Axe 01","folders":["/Game/MayjenStudio/AdventurersKit/Weapons/Axe_01"],"mesh":[[{"b":"","l":"","n":"SKM_Axe_01","i":"img/AdventurersKit/SKM_Axe_01.jpg"}]],"mat":[[{"b":"","l":"a","n":"MI_Axe_01_a","i":"img/AdventurersKit/MI_Axe_01_a.jpg"}]],"tex":[[{"b":"","stem":"T_Axe_01","size":1024,"maps":[{"m":"Grayscale","n":"T_Axe_01_Grayscale","i":"img/AdventurersKit/T_Axe_01_Grayscale.jpg"},{"m":"ID_01","n":"T_Axe_01_ID_01","i":"img/AdventurersKit/T_Axe_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_Axe_01_M_R_AO","i":"img/AdventurersKit/T_Axe_01_M_R_AO.jpg"},{"m":"N","n":"T_Axe_01_N","i":"img/AdventurersKit/T_Axe_01_N.jpg"}]}]]},{"id":"adventurerskit-weapons-bow-01","title":"Bow 01","folders":["/Game/MayjenStudio/AdventurersKit/Weapons/Bow_01"],"mesh":[[{"b":"","l":"","n":"SKM_Arrow_01","i":"img/AdventurersKit/SKM_Arrow_01.jpg"}],[{"b":"","l":"","n":"SKM_Bow_01","i":"img/AdventurersKit/SKM_Bow_01.jpg"}],[{"b":"","l":"","n":"SKM_Quiver_01","i":"img/AdventurersKit/SKM_Quiver_01.jpg"}]],"mat":[[{"b":"","l":"a","n":"MI_Arrow_01_a","i":"img/AdventurersKit/MI_Arrow_01_a.jpg"}],[{"b":"","l":"a","n":"MI_Bow_01_a","i":"img/AdventurersKit/MI_Bow_01_a.jpg"}],[{"b":"","l":"a","n":"MI_Quiver_01_a","i":"img/AdventurersKit/MI_Quiver_01_a.jpg"}]],"tex":[[{"b":"","stem":"T_Bow_01","size":1024,"maps":[{"m":"Grayscale","n":"T_Bow_01_Grayscale","i":"img/AdventurersKit/T_Bow_01_Grayscale.jpg"},{"m":"ID_01","n":"T_Bow_01_ID_01","i":"img/AdventurersKit/T_Bow_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_Bow_01_M_R_AO","i":"img/AdventurersKit/T_Bow_01_M_R_AO.jpg"},{"m":"N","n":"T_Bow_01_N","i":"img/AdventurersKit/T_Bow_01_N.jpg"}]}],[{"b":"","stem":"T_Quiver_01","size":1024,"maps":[{"m":"Grayscale","n":"T_Quiver_01_Grayscale","i":"img/AdventurersKit/T_Quiver_01_Grayscale.jpg"},{"m":"ID_01","n":"T_Quiver_01_ID_01","i":"img/AdventurersKit/T_Quiver_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_Quiver_01_M_R_AO","i":"img/AdventurersKit/T_Quiver_01_M_R_AO.jpg"},{"m":"N","n":"T_Quiver_01_N","i":"img/AdventurersKit/T_Quiver_01_N.jpg"}]}]]},{"id":"adventurerskit-weapons-dagger-01","title":"Dagger 01","folders":["/Game/MayjenStudio/AdventurersKit/Weapons/Dagger_01"],"mesh":[[{"b":"","l":"","n":"SKM_Dagger_01","i":"img/AdventurersKit/SKM_Dagger_01.jpg"}]],"mat":[[{"b":"","l":"a","n":"MI_Dagger_01_a","i":"img/AdventurersKit/MI_Dagger_01_a.jpg"}]],"tex":[[{"b":"","stem":"T_Dagger_01","size":1024,"maps":[{"m":"Grayscale","n":"T_Dagger_01_Grayscale","i":"img/AdventurersKit/T_Dagger_01_Grayscale.jpg"},{"m":"ID_01","n":"T_Dagger_01_ID_01","i":"img/AdventurersKit/T_Dagger_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_Dagger_01_M_R_AO","i":"img/AdventurersKit/T_Dagger_01_M_R_AO.jpg"},{"m":"N","n":"T_Dagger_01_N","i":"img/AdventurersKit/T_Dagger_01_N.jpg"}]}]]},{"id":"adventurerskit-weapons-greatsword-01","title":"Greatsword 01","folders":["/Game/MayjenStudio/AdventurersKit/Weapons/Greatsword_01"],"mesh":[[{"b":"","l":"","n":"SKM_Greatsword_01","i":"img/AdventurersKit/SKM_Greatsword_01.jpg"}]],"mat":[[{"b":"","l":"a","n":"MI_Greatsword_01_a","i":"img/AdventurersKit/MI_Greatsword_01_a.jpg"}]],"tex":[[{"b":"","stem":"T_Greatsword_01","size":2048,"maps":[{"m":"Grayscale","n":"T_Greatsword_01_Grayscale","i":"img/AdventurersKit/T_Greatsword_01_Grayscale.jpg"},{"m":"ID_01","n":"T_Greatsword_01_ID_01","i":"img/AdventurersKit/T_Greatsword_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_Greatsword_01_M_R_AO","i":"img/AdventurersKit/T_Greatsword_01_M_R_AO.jpg"},{"m":"N","n":"T_Greatsword_01_N","i":"img/AdventurersKit/T_Greatsword_01_N.jpg"}]}]]},{"id":"adventurerskit-weapons-shield-01","title":"Shield 01","folders":["/Game/MayjenStudio/AdventurersKit/Weapons/Shield_01"],"mesh":[[{"b":"","l":"","n":"SKM_Shield_01_L","i":"img/AdventurersKit/SKM_Shield_01_L.jpg"}],[{"b":"","l":"","n":"SKM_Shield_01_R","i":"img/AdventurersKit/SKM_Shield_01_R.jpg"}]],"mat":[[{"b":"","l":"a","n":"MI_Shield_01_a","i":"img/AdventurersKit/MI_Shield_01_a.jpg"}]],"tex":[[{"b":"","stem":"T_Shield_01","size":1024,"maps":[{"m":"Grayscale","n":"T_Shield_01_Grayscale","i":"img/AdventurersKit/T_Shield_01_Grayscale.jpg"},{"m":"ID_01","n":"T_Shield_01_ID_01","i":"img/AdventurersKit/T_Shield_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_Shield_01_M_R_AO","i":"img/AdventurersKit/T_Shield_01_M_R_AO.jpg"},{"m":"N","n":"T_Shield_01_N","i":"img/AdventurersKit/T_Shield_01_N.jpg"}]}]]},{"id":"adventurerskit-weapons-sword-01","title":"Sword 01","folders":["/Game/MayjenStudio/AdventurersKit/Weapons/Sword_01"],"mesh":[[{"b":"","l":"","n":"SKM_Sword_01","i":"img/AdventurersKit/SKM_Sword_01.jpg"}]],"mat":[[{"b":"","l":"a","n":"MI_Sword_01_a","i":"img/AdventurersKit/MI_Sword_01_a.jpg"}]],"tex":[[{"b":"","stem":"T_Sword_01","size":1024,"maps":[{"m":"Grayscale","n":"T_Sword_01_Grayscale","i":"img/AdventurersKit/T_Sword_01_Grayscale.jpg"},{"m":"ID_01","n":"T_Sword_01_ID_01","i":"img/AdventurersKit/T_Sword_01_ID_01.jpg"},{"m":"M_R_AO","n":"T_Sword_01_M_R_AO","i":"img/AdventurersKit/T_Sword_01_M_R_AO.jpg"},{"m":"N","n":"T_Sword_01_N","i":"img/AdventurersKit/T_Sword_01_N.jpg"}]}]]}]}]}]};
+(function () {
+  var view = document.getElementById('view'), qEl = document.getElementById('q'), pop = document.getElementById('pop'), body = 'A', toastT;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function copy(text) {
+    navigator.clipboard.writeText(text).then(function () {
+      var t = document.getElementById('toast'); t.textContent = 'Copied ' + text; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 1600);
+    });
+  }
+  // one asset = one chip: label, optional tiny picture, full name copied on click and shown with the preview on hover
+  function chip(label, name, img, cls) {
+    var b = el('button', 'chip' + (cls ? ' ' + cls : '')); b.type = 'button'; b.dataset.n = name; if (img) b.dataset.i = img;
+    b.setAttribute('aria-label', 'Copy ' + name);
+    if (img && cls) { var im = el('img'); im.src = img; im.alt = ''; im.loading = 'lazy'; b.appendChild(im); }
+    b.appendChild(document.createTextNode(label));
+    b.addEventListener('click', function () { copy(name); });
+    return b;
+  }
+  // options of an entry for the chosen body: its own, else the ones without a body; null when it exists for the other body only
+  function pick(opts) {
+    var own = opts.filter(function (o) { return o.b === body; }); if (own.length) return { list: own };
+    var any = opts.filter(function (o) { return !o.b; }); if (any.length) return { list: any };
+    return null;                                        // made for the other body only: not shown
+  }
+  function only() { return null; }
+  // longest shared start of the names, cut at an underscore
+  function stemOf(names) {
+    if (names.length < 2) return '';
+    var s = names[0]; names.forEach(function (n) { while (n.indexOf(s) !== 0) s = s.slice(0, -1); });
+    var cut = s.lastIndexOf('_'); if (names.indexOf(s) >= 0) cut = s.length; else s = cut > 0 ? s.slice(0, cut) : '';
+    return s.split('_').length > 1 || names.indexOf(s) >= 0 ? s : '';
+  }
+  function meshCell(entries) {
+    var cell = el('div', 'cell'), g = el('div', 'grp'), picked = entries.map(pick).filter(Boolean); if (!picked.length) return null;
+    var bases = picked.map(function (p) { var n = p.list[0].n; return p.list.length > 1 ? n.replace(/_[a-z]$/, '') : n; });
+    // One look for every mesh: a chip with its picture. The shared start is grey text, written once; when a mesh is
+    // named exactly like the shared start, its own chip (put first) carries that text instead. Variants: grey name, then _a _b chips.
+    var stem = stemOf(bases), own = -1;
+    picked.forEach(function (p, i) { if (bases[i] === stem && p.list.length === 1) own = i; });
+    if (own >= 0) g.appendChild(chip(stem, picked[own].list[0].n, picked[own].list[0].i, 'im'));
+    else if (stem && !(picked.length === 1 && picked[0].list.length > 1)) g.appendChild(el('span', 'stem', stem));
+    picked.forEach(function (p, i) {
+      if (i === own) return;
+      var label = picked.length === 1 ? bases[i] : bases[i].slice(stem.length);
+      if (p.list.length === 1) g.appendChild(chip(label, p.list[0].n, p.list[0].i, 'im'));
+      else { var e = el('span', 'ent'); e.appendChild(el('span', 'stem', label)); p.list.forEach(function (o) { e.appendChild(chip('_' + o.l, o.n, o.i, 'im')); }); g.appendChild(e); }
+      var o = only(p); if (o) g.appendChild(o);
+    });
+    cell.appendChild(g); return cell;
+  }
+  function matCell(groups) {
+    var cell = el('div', 'cell');
+    groups.forEach(function (opts) {
+      var g = el('div', 'grp'), p = pick(opts); if (!p) return;
+      if (p.list.length === 1) g.appendChild(chip(p.list[0].n, p.list[0].n, p.list[0].i, 'im round'));
+      else { g.appendChild(el('span', 'stem', p.list[0].n.replace(/_[a-z]$/, ''))); p.list.forEach(function (o) { g.appendChild(chip('_' + o.l, o.n, o.i, 'im round')); }); }
+      cell.appendChild(g);
+    });
+    return cell.children.length ? cell : null;
+  }
+  function texCell(groups) {
+    var cell = el('div', 'cell');
+    groups.forEach(function (opts) {
+      var p = pick(opts); if (!p) return; var g = el('div', 'grp'), o = p.list[0];
+      if (o.maps.length === 1) g.appendChild(chip(o.maps[0].n, o.maps[0].n, o.maps[0].i));
+      else { g.appendChild(el('span', 'stem', o.stem)); o.maps.forEach(function (m) { g.appendChild(chip('_' + m.m, m.n, m.i)); }); }
+      g.appendChild(el('span', 'note', o.size >= 1024 ? o.size / 1024 + 'K' : o.size + ' px'));
+      cell.appendChild(g);
+    });
+    return cell.children.length ? cell : null;
+  }
+  function labelled(label, cell) { cell.insertBefore(el('span', 'lab', label), cell.firstChild); return cell; }
+
+  function home() {
+    var t = el('div', 'top'); t.appendChild(el('h1', null, 'Sets')); t.appendChild(el('span', 'muted', 'Pick a set. Hover a name to preview it, click to copy.')); view.appendChild(t);
+    var g = el('div', 'sets');
+    DATA.sets.forEach(function (s) {
+      var a = el('a', 'setcard'); a.href = '#/' + s.key;
+      if (s.cover) { var im = el('img'); im.src = s.cover; im.alt = ''; im.loading = 'lazy'; a.appendChild(im); } else a.appendChild(el('div', 'noimg'));
+      var x = el('div'); x.appendChild(el('b', null, s.title)); x.appendChild(el('span', null, s.count + ' meshes')); a.appendChild(x); g.appendChild(a);
+    });
+    view.appendChild(g);
+  }
+  function setView(s, itemId, retry) {
+    var t = el('div', 'top'); t.appendChild(el('h1', null, s.title));
+    if (s.bodies) {
+      var seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Body');
+      ['A', 'B'].forEach(function (b) { var x = el('button', null, 'Body ' + b); x.type = 'button'; x.setAttribute('aria-pressed', String(b === body)); x.addEventListener('click', function () { body = b; var y = scrollY; render(); scrollTo(0, y); }); seg.appendChild(x); });
+      t.appendChild(seg);
+    }
+    var jump = el('div', 'jump'); t.appendChild(jump); view.appendChild(t);
+    var tbl = el('div', 'tbl'), th = el('div', 'row th');
+    ['Item', 'Meshes', 'Materials', 'Textures'].forEach(function (x) { th.appendChild(el('h2', null, x)); }); tbl.appendChild(th);
+    s.cats.forEach(function (c) {
+      var cr = el('div', 'row cat'), rows = 0; cr.appendChild(el('h2', null, c.name)); tbl.appendChild(cr);
+      c.items.forEach(function (it) {
+        var cm = it.mesh.length ? meshCell(it.mesh) : null, ca = it.mat.length ? matCell(it.mat) : null, ct = it.tex.length ? texCell(it.tex) : null;
+        if (!cm && !ca && !ct) return;                     // nothing of this item exists for the chosen body
+        var r = el('div', 'row'); r.id = it.id; rows++;
+        var f = it.folders.filter(function (x) { return x.indexOf('/Body' + body) >= 0; })[0] || it.folders[0];
+        var name = el('button', 'it', it.title); name.type = 'button'; name.title = 'Copy folder path: ' + f; name.addEventListener('click', function () { copy(f); }); r.appendChild(name);
+        r.appendChild(cm ? labelled('Meshes', cm) : el('div'));
+        r.appendChild(ca ? labelled('Materials', ca) : el('div'));
+        r.appendChild(ct ? labelled('Textures', ct) : el('div'));
+        tbl.appendChild(r);
+      });
+      if (!rows) { cr.remove(); return; }
+      if (s.cats.length > 1) { var j = el('button', null, c.name); j.type = 'button'; j.addEventListener('click', function () { cr.scrollIntoView(); }); jump.appendChild(j); }
+    });
+    view.appendChild(tbl);
+    if (itemId) { var hit = document.getElementById(itemId); if (hit) { hit.classList.add('hit'); hit.scrollIntoView({ block: 'center' }); }
+      else if (s.bodies && !retry) { body = body === 'A' ? 'B' : 'A'; view.textContent = ''; setView(s, itemId, true); } }   // the item exists for the other body only
+  }
+  // An item whose folder is named like its category ("Outfit" in Outfit) says nothing once many sets are listed together:
+  // name it after what its meshes share instead, SKM_BodyA_Adventurer_01_* -> "Adventurer 01".
+  DATA.sets.forEach(function (s) { s.cats.forEach(function (c) { c.items.forEach(function (it) {
+    if (it.title !== c.name || !it.mesh.length) return;
+    var names = it.mesh.map(function (o) { return o[0].n.replace(/_Body[AB](?=_|$)/, '').replace(/_[a-z]$/, ''); });
+    var shared = (names.length > 1 ? stemOf(names) : names[0]).replace(/^(SKM|SM)(_|$)/, '').replace(/_/g, ' ').trim();
+    if (shared) it.title = shared;
+  }); }); });
+  var INDEX = [];
+  DATA.sets.forEach(function (s) { s.cats.forEach(function (c) { c.items.forEach(function (it) {
+    function add(n, i, kind) { INDEX.push({ n: n, low: n.toLowerCase(), i: i, kind: kind, where: s.title + ' / ' + it.title, href: '#/' + s.key + '/' + it.id }); }
+    it.mesh.forEach(function (o) { o.forEach(function (x) { add(x.n, x.i, 'Mesh'); }); });
+    it.mat.forEach(function (o) { o.forEach(function (x) { add(x.n, x.i, 'Material'); }); });
+    it.tex.forEach(function (o) { o.forEach(function (g) { g.maps.forEach(function (m) { add(m.n, m.i, 'Texture'); }); }); });
+  }); }); });
+  function search(q) {
+    var w = q.toLowerCase().split(/\s+/).filter(Boolean), hits = INDEX.filter(function (x) { return w.every(function (k) { return x.low.indexOf(k) >= 0; }); });
+    var t = el('div', 'top'); t.appendChild(el('h1', null, 'Search')); t.appendChild(el('span', 'muted', hits.length ? hits.length + ' names' + (hits.length > 200 ? ', first 200 shown' : '') : 'Nothing found. Try a shorter name.')); view.appendChild(t);
+    if (!hits.length) return;
+    var list = el('div', 'results');
+    hits.slice(0, 200).forEach(function (x) {
+      var a = el('a', 'res'); a.href = x.href; a.dataset.n = x.n; if (x.i) a.dataset.i = x.i;
+      if (x.i) { var im = el('img'); im.src = x.i; im.alt = ''; im.loading = 'lazy'; a.appendChild(im); } else a.appendChild(el('div', 'noimg'));
+      a.appendChild(el('span', 'nm', x.n)); a.appendChild(el('small', null, x.kind + ' · ' + x.where));
+      var b = el('button', 'btn', 'Copy'); b.type = 'button'; b.addEventListener('click', function (e) { e.preventDefault(); copy(x.n); }); a.appendChild(b);
+      a.addEventListener('click', function (e) { if (e.target !== b) qEl.value = ''; });
+      list.appendChild(a);
+    });
+    view.appendChild(list);
+  }
+  function sideList() {
+    var side = document.getElementById('side'), key = location.hash.replace(/^#\/?/, '').split('/')[0], on = !!(key || qEl.value.trim());
+    side.hidden = !on; document.getElementById('page').classList.toggle('with-side', on); side.textContent = ''; if (!on) return;
+    side.appendChild(el('h2', null, 'Sets'));
+    DATA.sets.forEach(function (s) {
+      var a = el('a'); a.href = '#/' + s.key; if (s.key === key && !qEl.value.trim()) a.setAttribute('aria-current', 'page');
+      if (s.coverS) { var im = el('img'); im.src = s.coverS; im.alt = ''; a.appendChild(im); } else a.appendChild(el('div', 'noimg'));
+      a.appendChild(el('span', null, s.title)); a.addEventListener('click', function () { if (qEl.value) { qEl.value = ''; render(); } }); side.appendChild(a);
+    });
+  }
+  // Entries of the list of all items: an item with meshes is one entry; an item without meshes (makeup, eyes) gives one
+  // entry per material or texture of its own, Body A / Body B versions merged.
+  function allItems() {
+    var cats = {};
+    DATA.sets.forEach(function (s) { s.cats.forEach(function (c) { c.items.forEach(function (it) {
+      var list = cats[c.name] = cats[c.name] || [], href = '#/' + s.key + '/' + it.id;
+      function add(name, bodies, img) { list.push({ name: name, bodies: bodies, img: img, set: s.title, href: href }); }
+      function bodiesOf(opts) { var b = {}; opts.forEach(function (o) { if (o.b) b[o.b] = 1; }); return Object.keys(b).sort().join(' '); }
+      function plain(n) { return n.replace(/_Body[AB](?=_|$)/, ''); }
+      if (it.mesh.length) { var b = {}; it.mesh.forEach(function (o) { o.forEach(function (x) { if (x.b) b[x.b] = 1; }); }); add(it.title, Object.keys(b).sort().join(' '), it.mesh[0][0].i); return; }
+      it.mat.forEach(function (o) { add(plain(o[0].n.replace(/_[a-z]$/, '')), bodiesOf(o), o[0].i); });
+      it.tex.forEach(function (o) { var g = o[0]; add(plain(g.maps.length === 1 ? g.maps[0].n : g.stem), bodiesOf(o), g.maps[0].i); });
+    }); }); });
+    var t = el('div', 'top'); t.appendChild(el('h1', null, 'Full list')); t.appendChild(el('span', 'muted', 'Everything from every set, by name. Click to open it in its set.')); view.appendChild(t);
+    var box = el('div', 'idx');
+    Object.keys(cats).sort().forEach(function (k) {
+      box.appendChild(el('h2', null, k)); var ul = el('ul');
+      cats[k].sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { numeric: true }) || a.set.localeCompare(b.set); }).forEach(function (e) {
+        var li = el('li'), a = el('a'); a.href = e.href; a.dataset.n = e.name; if (e.img) a.dataset.i = e.img;
+        var nm = el('span', 'nm', e.name); if (e.bodies) nm.appendChild(el('span', 'bd', e.bodies)); a.appendChild(nm); a.appendChild(el('span', 'st', e.set));
+        a.addEventListener('click', function () { if (e.bodies && e.bodies.indexOf(body) < 0) body = e.bodies[0]; });   // open the set on a body that has it
+        li.appendChild(a); ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
+    view.appendChild(box);
+  }
+  function render() {
+    view.textContent = ''; pop.hidden = true; sideList();
+    var sec = location.hash.replace(/^#\/?/, '').split('/')[0], tab = qEl.value.trim() || sec === 'naming' ? '' : sec === 'all' ? 'all' : 'sets';
+    [].forEach.call(document.querySelectorAll('.tabs a'), function (a) { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); a.onclick = function () { if (qEl.value) { qEl.value = ''; render(); } }; });
+    var q = qEl.value.trim(); if (q) { search(q); return; }
+    var parts = location.hash.replace(/^#\/?/, '').split('/');
+    if (parts[0] === 'all') { allItems(); return; }
+    if (parts[0] === 'naming') { view.appendChild(document.getElementById('tpl-naming').content.cloneNode(true)); return; }
+    var s = DATA.sets.filter(function (x) { return x.key === parts[0]; })[0];
+    if (s) setView(s, parts[1]); else home();
+  }
+  // preview on hover and on keyboard focus
+  function showPop(t) {
+    if (!t || !t.dataset.i) { pop.hidden = true; return; }
+    pop.querySelector('img').src = t.dataset.i; pop.querySelector('span').textContent = t.dataset.n; pop.hidden = false;
+    var r = t.getBoundingClientRect(), w = 212, h = pop.offsetHeight, x = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+    var y = r.bottom + 6; if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+    pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  }
+  view.addEventListener('mouseover', function (e) { showPop(e.target.closest('[data-i]')); });
+  view.addEventListener('mouseleave', function () { pop.hidden = true; });
+  view.addEventListener('focusin', function (e) { showPop(e.target.closest('[data-i]')); });
+  view.addEventListener('focusout', function () { pop.hidden = true; });
+  addEventListener('scroll', function () { pop.hidden = true; }, { passive: true });
+  addEventListener('hashchange', function () { render(); if (location.hash.split('/').length < 3) scrollTo(0, 0); });
+  qEl.addEventListener('input', function () { render(); scrollTo(0, 0); });
+  render();
+})();
+</script>
+</body>
+</html>
