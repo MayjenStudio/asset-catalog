@@ -174,9 +174,9 @@ var DATA = {"sets":[{"key":"StylizedCharacters","title":"Stylized Characters","b
 (function () {
   var view = document.getElementById('view'), qEl = document.getElementById('q'), pop = document.getElementById('pop'), body = 'A', toastT;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function copy(text) {
+  function copy(text, what) {
     navigator.clipboard.writeText(text).then(function () {
-      var t = document.getElementById('toast'); t.textContent = 'Copied ' + text; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 1600);
+      var t = document.getElementById('toast'); t.textContent = (what || 'Copied') + ' ' + text; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 1600);
     });
   }
   // one asset = one chip: label, optional tiny picture, full name copied on click and shown with the preview on hover
@@ -270,7 +270,8 @@ var DATA = {"sets":[{"key":"StylizedCharacters","title":"Stylized Characters","b
         if (!cm && !ca && !ct) return;                     // nothing of this item exists for the chosen body
         var r = el('div', 'row'); r.id = it.id; rows++;
         var f = it.folders.filter(function (x) { return x.indexOf('/Body' + body) >= 0; })[0] || it.folders[0];
-        var name = el('button', 'it', it.title); name.type = 'button'; name.title = 'Copy folder path: ' + f; name.addEventListener('click', function () { copy(f); }); r.appendChild(name);
+        // a click on the item's name copies the path of its folder in the project; the toast says that it is the folder path
+        var name = el('button', 'it', it.title); name.type = 'button'; name.title = 'Copy folder path: ' + f; name.addEventListener('click', function () { copy(f, 'Folder path copied:'); }); r.appendChild(name);
         r.appendChild(cm ? labelled('Meshes', cm) : el('div'));
         r.appendChild(ca ? labelled('Materials', ca) : el('div'));
         r.appendChild(ct ? labelled('Textures', ct) : el('div'));
